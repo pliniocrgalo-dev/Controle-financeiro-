@@ -197,7 +197,7 @@ export default function App() {
     e.preventDefault();
     if(!editForm)return;
     const amount=Number(editForm.amount);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(editForm.date)||!(amount>0)||!Number.isFinite(amount)){alert("Informe uma data válida e um valor maior que zero.");return;}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(editForm.date)||!(amount>0)||!Number.isFinite(amount)){alert("Informe uma data válida e um valor maior que zero.");return;}
     const classOptions=editForm.type==="Despesa"?Object.keys(categories):incomeCategories;
     if(!classOptions.includes(editForm.className)){alert("Selecione uma classe válida.");return;}
     const validSubs=editForm.type==="Despesa"?(categories[editForm.className]||[]):[editForm.className];
@@ -212,7 +212,7 @@ export default function App() {
       const totalCents=Math.round(amount*100);
       const baseCents=Math.floor(totalCents/count);
       const extraCents=totalCents%count;
-      const originalDescription=(selected.description||"Compra").replace(/\\s*\\(\\d+\\/\\d+\\)$/,"");
+      const originalDescription=(selected.description||"Compra").replace(/\s*\(\d+\/\d+\)$/,"");
       const updated=Array.from({length:count},(_,i)=>{
         const existing=group[i];
         return {...(existing||selected),id:existing?.id||crypto.randomUUID(),date:addMonths(firstDate,i),description:`${originalDescription} (${i+1}/${count})`,className:editForm.className,subcategory:editForm.subcategory,amount:(baseCents+(i<extraCents?1:0))/100,totalPurchaseAmount:Number(amount.toFixed(2)),installmentNumber:i+1,installmentTotal:count};
