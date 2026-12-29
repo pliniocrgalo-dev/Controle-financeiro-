@@ -21,3 +21,5 @@ export function estimateCdi({principal=0, monthlyContribution=0, annualCdi=0, cd
   for (let i=0; i<Number(months); i++) balance = balance * (1 + monthlyRate) + Number(monthlyContribution);
   return { balance, invested: Number(principal) + Number(monthlyContribution) * Number(months), earnings: balance - (Number(principal) + Number(monthlyContribution) * Number(months)) };
 }
+
+// Build trigger: preparar compilação do APK Android.
