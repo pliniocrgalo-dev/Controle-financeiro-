@@ -265,18 +265,4 @@ function addMonths(dateString, offset) {
   target.setDate(Math.min(day, lastDay));
   return `${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,"0")}-${String(target.getDate()).padStart(2,"0")}`;
 }
-function ExpenseBreakdown({groups,total,onClassClick,onSubClick}) {
-  if (!groups.length) return <p className="empty">Não há despesas registradas neste mês.</p>;
-  return <div className="expense-breakdown">{groups.map(group=><div className="expense-class" key={group.className}>
-    <button className="expense-class-heading" onClick={()=>onClassClick(group.className)}>
-      <span><b>{group.className}</b><small>{group.count} lançamento(s) · {group.percentage.toFixed(1)}% das despesas</small></span>
-      <strong>{money(group.total)}</strong>
-    </button>
-    <div className="expense-progress"><span style={{width:`${Math.min(100,group.percentage)}%`}}/></div>
-    <div className="expense-subcategories">{group.subcategories.map(sub=><button className="expense-sub-row" key={sub.subcategory} onClick={()=>onSubClick(sub.subcategory,group.className)}>
-      <span>{sub.subcategory}<small>{sub.count} lançamento(s) · {sub.percentage.toFixed(1)}% da classe</small></span>
-      <strong>{money(sub.total)}</strong>
-    </button>)}</div>
-  </div>)}</div>;
-}
 function TransactionTable({rows,onDelete,onEdit}) { return <div className="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Classe / subclasse</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{rows.length?rows.map(t=><tr key={t.id}><td>{t.date}</td><td>{t.description}<small>{t.type}{t.paymentMethod?` · ${t.paymentMethod}`:""}{t.discount>0?` · desconto ${money(t.discount)}`:""}</small></td><td>{t.className}<small>{t.subcategory}</small></td><td className={t.type==="Receita"?"green":"red"}>{t.type==="Receita"?"+":"−"} {money(t.amount)}</td><td><button className="icon-button" aria-label="Editar lançamento" onClick={()=>onEdit(t)}><Settings size={15}/></button><button className="icon-button" aria-label="Excluir lançamento" onClick={()=>onDelete(t.id)}><Trash2 size={15}/></button></td></tr>):<tr><td colSpan="5" className="empty">Nenhum lançamento encontrado.</td></tr>}</tbody></table></div>; }
