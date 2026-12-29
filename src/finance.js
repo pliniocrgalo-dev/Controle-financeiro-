@@ -37,3 +37,76 @@ export function averageBasicExpensesLastSixMonths(transactions, referenceDate = 
   }).reduce((sum, value) => sum + value, 0);
   return total / 6;
 }
+
+export function parseBcbDate(value) {
+  const [day, month, year] = String(value || "").split("/");
+  return day && month && year ? `${year}-${month.padStart(2,"0")}-${day.padStart(2,"0")}` : "";
+}
+
+// Replica a acumulação diária de títulos pós-fixados indexados à Taxa DI.
+// rates: [{ date: "YYYY-MM-DD", value: 0.05 }] em % ao dia (SGS 12).
+export function calculateCdiPerformance(account, movements, rates, referenceDate = new Date()) {
+  const cdiPercent = Math.max(0, Number(account?.cdiPercent || 0));
+  const accountMoves = (movements || [])
+    .filter(move => move.accountId === account?.id && Number(move.amount) > 0)
+    .map(move => ({ ...move, date: String(move.date || "") }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const dailyRates = (rates || [])
+    .filter(rate => rate.date && Number.isFinite(Number(rate.value)))
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date));
+  let principal = 0;
+  let balance = 0;
+  let movementIndex = 0;
+  let totalEarnings = 0;
+  let monthlyEarnings = 0;
+  let dailyEarnings = 0;
+  let lastRateDate = "";
+  const monthKey = `${referenceDate.getFullYear()}-${String(referenceDate.getMonth()+1).padStart(2,"0")}`;
+
+  const applyMovement = move => {
+    const amount = Number(move.amount);
+    if (move.kind === "Aporte") {
+      principal += amount;
+      balance += amount;
+    } else if (move.kind === "Retirada" && balance > 0) {
+      const redeemed = Math.min(amount, balance);
+      const remainingRatio = (balance - redeemed) / balance;
+      principal *= remainingRatio;
+      balance -= redeemed;
+    }
+  };
+
+  for (const rate of dailyRates) {
+    while (movementIndex < accountMoves.length && accountMoves[movementIndex].date <= rate.date) {
+      applyMovement(accountMoves[movementIndex]);
+      movementIndex += 1;
+    }
+    const dailyRate = Math.max(0, Number(rate.value)) / 100;
+    const effectiveRate = dailyRate * cdiPercent / 100;
+    const gain = balance * effectiveRate;
+    balance += gain;
+    totalEarnings += gain;
+    dailyEarnings = gain;
+    lastRateDate = rate.date;
+    if (rate.date.slice(0, 7) === monthKey) monthlyEarnings += gain;
+  }
+
+  while (movementIndex < accountMoves.length) {
+    applyMovement(accountMoves[movementIndex]);
+    movementIndex += 1;
+  }
+
+  const invested = Math.max(0, principal);
+  const total = Math.max(0, balance);
+  return {
+    invested,
+    earnings: total - invested,
+    total,
+    dailyEarnings,
+    monthlyEarnings,
+    lastRateDate,
+    businessDays: dailyRates.filter(rate => rate.date <= (lastRateDate || "0000-00-00")).length,
+    cdiPercent,
+  };
+}
