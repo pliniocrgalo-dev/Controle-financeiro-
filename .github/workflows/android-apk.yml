@@ -1,5 +1,4 @@
 name: Gerar APK Android
-# Build acionado por atualização do pipeline
 
 on:
   workflow_dispatch:
@@ -32,7 +31,7 @@ jobs:
           java-version: "17"
 
       - name: Instalar dependências
-        run: npm install
+        run: npm ci
 
       - name: Gerar versão web
         run: npm run build
@@ -55,8 +54,8 @@ jobs:
           path = "android/app/build.gradle"
           with open(path, encoding="utf-8") as f:
               gradle = f.read()
-          gradle, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", gradle, count=1)
-          gradle, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", f'versionName "{version}"', gradle, count=1)
+          gradle, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", gradle, count=1)
+          gradle, name_count = re.subn(r"versionName\\s+['\\"][^'\\"]+['\\"]", f'versionName "{version}"', gradle, count=1)
           if not code_count or not name_count:
               raise SystemExit("Não foi possível atualizar versionCode/versionName no projeto Android.")
           with open(path, "w", encoding="utf-8") as f:
@@ -64,15 +63,66 @@ jobs:
           print(f"Versão Android: {version} (code {version_code})")
           PY
 
-      - name: Compilar APK
+      # A chave de assinatura deve ser criada e guardada pelo proprietário.
+      # Nunca gerar uma chave aleatória no runner: isso impediria atualizações futuras.
+      - name: Preparar assinatura permanente
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release-keystore.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("../release-keystore.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Compilar APK de release assinado
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Compilar APK de depuração (sem chave de release)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Publicar APK
+      - name: Publicar APK assinado de release
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: meu-controle-financeiro-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: meu-controle-financeiro-release
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
+
+      - name: Publicar APK de depuração
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-controle-financeiro-debug-nao-publicar
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
