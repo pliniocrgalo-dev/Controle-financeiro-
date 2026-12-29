@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "public/**"
+      - "scripts/**"
       - "package.json"
       - "package-lock.json"
       - "index.html"
@@ -43,6 +45,11 @@ jobs:
 
       - name: Sincronizar aplicação
         run: npx cap sync android
+
+      - name: Gerar ícones Android com a identidade visual oficial
+        run: |
+          python -m pip install --quiet cairosvg pillow
+          python scripts/generate_android_icons.py
 
       - name: Definir versão Android
         run: |
