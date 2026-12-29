@@ -33,7 +33,7 @@ jobs:
           java-version: "17"
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm install
 
       - name: Gerar versão web
         run: npm run build
