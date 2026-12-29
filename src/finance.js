@@ -1,3 +1,31 @@
+export const BACKUP_FORMAT = "meu-controle-financeiro";
+export const BACKUP_VERSION = 1;
+
+export function createBackupPayload(storageEntries, exportedAt = new Date().toISOString()) {
+  const data = {};
+  for (const [key, value] of storageEntries) {
+    if (key.startsWith("mcf_") && typeof value === "string") data[key] = value;
+  }
+  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt, data };
+}
+
+export function parseBackupPayload(raw) {
+  let payload;
+  try { payload = typeof raw === "string" ? JSON.parse(raw) : raw; }
+  catch { throw new Error("O arquivo não contém um JSON válido."); }
+  if (!payload || payload.format !== BACKUP_FORMAT || payload.version !== BACKUP_VERSION ||
+      !payload.data || typeof payload.data !== "object" || Array.isArray(payload.data)) {
+    throw new Error("Arquivo de backup inválido ou de versão incompatível.");
+  }
+  const entries = Object.entries(payload.data);
+  if (!entries.length) throw new Error("O backup não contém dados do aplicativo.");
+  for (const [key, value] of entries) {
+    if (!key.startsWith("mcf_") || typeof value !== "string") throw new Error("O backup contém campos inválidos.");
+    try { JSON.parse(value); } catch { throw new Error(`O dado "${key}" está corrompido.`); }
+  }
+  return payload.data;
+}
+
 export const DEFAULT_CATEGORIES = {
   "Gastos básicos": ["Aluguel", "Luz", "Água", "Internet", "Alimentação", "Feira", "Farmácia", "Academia", "Outros"],
   Trabalho: ["Hospedagem", "Transporte", "Alimentação", "Combustível", "Outros"],
@@ -12,6 +40,35 @@ export function totals(transactions, month = null, year = null) {
   const expenses = list.filter(t => t.type === "Despesa").reduce((s,t) => s + Number(t.amount), 0);
   return { income, expenses, balance: income - expenses };
 }
+export function expenseBreakdownByClass(transactions) {
+  const classes = new Map();
+  for (const transaction of transactions) {
+    if (transaction.type !== "Despesa") continue;
+    const className = transaction.className || "Sem classe";
+    const subcategory = transaction.subcategory || "Sem subclasse";
+    const amount = Number(transaction.amount) || 0;
+    if (!classes.has(className)) classes.set(className, { className, total: 0, count: 0, subcategories: new Map() });
+    const group = classes.get(className);
+    group.total += amount;
+    group.count += 1;
+    const sub = group.subcategories.get(subcategory) || { subcategory, total: 0, count: 0 };
+    sub.total += amount;
+    sub.count += 1;
+    group.subcategories.set(subcategory, sub);
+  }
+  const result = Array.from(classes.values())
+    .map(group => ({
+      ...group,
+      percentage: 0,
+      subcategories: Array.from(group.subcategories.values())
+        .map(sub => ({ ...sub, percentage: group.total ? sub.total / group.total * 100 : 0 }))
+        .sort((a, b) => b.total - a.total),
+    }))
+    .sort((a, b) => b.total - a.total);
+  const grandTotal = result.reduce((sum, group) => sum + group.total, 0);
+  return result.map(group => ({ ...group, percentage: grandTotal ? group.total / grandTotal * 100 : 0 }));
+}
+
 export function emergencyTarget(basicMonthlyExpenses) { return Math.max(0, Number(basicMonthlyExpenses || 0) * 6); }
 export function groupExpenses(transactions, field = "className") {
   return transactions.filter(t => t.type === "Despesa").reduce((acc,t) => { const key = t[field] || "Sem categoria"; acc[key] = (acc[key] || 0) + Number(t.amount); return acc; }, {});
