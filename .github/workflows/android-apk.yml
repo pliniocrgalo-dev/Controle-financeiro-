@@ -15,6 +15,8 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_RELEASE_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
@@ -66,7 +68,7 @@ jobs:
       # A chave de assinatura deve ser criada e guardada pelo proprietário.
       # Nunca gerar uma chave aleatória no runner: isso impediria atualizações futuras.
       - name: Preparar assinatura permanente
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEY != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -94,7 +96,7 @@ jobs:
           GRADLE
 
       - name: Compilar APK de release assinado
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEY != '' }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -105,14 +107,14 @@ jobs:
           ./gradlew assembleRelease
 
       - name: Compilar APK de depuração (sem chave de release)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
+        if: ${{ env.HAS_RELEASE_KEY == '' }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
       - name: Publicar APK assinado de release
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEY != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: meu-controle-financeiro-release
@@ -120,7 +122,7 @@ jobs:
           retention-days: 30
 
       - name: Publicar APK de depuração
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
+        if: ${{ env.HAS_RELEASE_KEY == '' }}
         uses: actions/upload-artifact@v4
         with:
           name: meu-controle-financeiro-debug-nao-publicar
