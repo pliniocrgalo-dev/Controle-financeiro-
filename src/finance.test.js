@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_CATEGORIES, totals, emergencyTarget, averageBasicExpensesLastSixMonths, groupExpenses, estimateCdi } from "./finance.js";
+import { DEFAULT_CATEGORIES, totals, emergencyTarget, averageBasicExpensesLastSixMonths, groupExpenses, estimateCdi, calculateCdiPerformance, parseBcbDate } from "./finance.js";
 const data = [
  {type:"Receita", amount:5000, date:"2026-12-01", className:"Salário"},
  {type:"Despesa", amount:1000, date:"2026-12-02", className:"Gastos básicos", subcategory:"Aluguel"},
@@ -23,5 +23,46 @@ describe("cálculos financeiros", () => {
   expect(emergencyTarget(average)).toBe(2100);
  });
  it("agrupa despesas por classe", () => expect(groupExpenses(data)).toEqual({"Gastos básicos":1000,Lazer:500}));
+
+ it("converte datas da série SGS do Banco Central", () => {
+  expect(parseBcbDate("29/12/2026")).toBe("2026-12-29");
+ });
+ it("acumula CDI diário com juros compostos e percentual contratado", () => {
+  const result = calculateCdiPerformance(
+   {id:"cdb-1",cdiPercent:100},
+   [{id:"m1",accountId:"cdb-1",kind:"Aporte",amount:1000,date:"2026-12-01"}],
+   [{date:"2026-12-01",value:0.05},{date:"2026-12-02",value:0.05}],
+   new Date(2026,11,2)
+  );
+  expect(result.invested).toBe(1000);
+  expect(result.total).toBeCloseTo(1001.00025,7);
+  expect(result.earnings).toBeCloseTo(1.00025,7);
+  expect(result.monthlyEarnings).toBeCloseTo(1.00025,7);
+  expect(result.dailyEarnings).toBeCloseTo(0.50025,7);
+ });
+ it("aplica o percentual contratado do CDI", () => {
+  const result = calculateCdiPerformance(
+   {id:"cdb-110",cdiPercent:110},
+   [{accountId:"cdb-110",kind:"Aporte",amount:1000,date:"2026-12-01"}],
+   [{date:"2026-12-01",value:0.05}],
+   new Date(2026,11,1)
+  );
+  expect(result.total).toBeCloseTo(1000.55,7);
+ });
+ it("considera aportes e retiradas nas datas e mantém rendimento acumulado", () => {
+  const result = calculateCdiPerformance(
+   {id:"cdb-2",cdiPercent:100},
+   [
+    {accountId:"cdb-2",kind:"Aporte",amount:1000,date:"2026-12-01"},
+    {accountId:"cdb-2",kind:"Retirada",amount:200,date:"2026-12-02"},
+   ],
+   [{date:"2026-12-01",value:0.05},{date:"2026-12-02",value:0.05},{date:"2026-12-03",value:0.05}],
+   new Date(2026,11,3)
+  );
+  expect(result.total).toBeGreaterThan(800);
+  expect(result.invested).toBeLessThan(1000);
+  expect(result.earnings).toBeGreaterThan(0);
+ });
+
  it("projeta rendimento composto positivo", () => expect(estimateCdi({principal:1000,annualCdi:10,cdiPercent:100,months:12}).balance).toBeGreaterThan(1000));
 });
