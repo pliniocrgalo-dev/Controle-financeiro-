@@ -23,3 +23,16 @@ export function estimateCdi({principal=0, monthlyContribution=0, annualCdi=0, cd
 }
 
 // Build trigger: preparar compilação do APK Android.
+
+export function averageBasicExpensesLastSixMonths(transactions, referenceDate = new Date()) {
+  const anchor = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
+  const total = Array.from({ length: 6 }, (_, i) => {
+    const month = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
+    return transactions.filter(t => {
+      const date = new Date(`${t.date}T12:00:00`);
+      return t.type === "Despesa" && t.className === "Gastos básicos" &&
+        date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+    }).reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  }).reduce((sum, value) => sum + value, 0);
+  return total / 6;
+}
