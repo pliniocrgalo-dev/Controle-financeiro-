@@ -2,6 +2,7 @@ export const DEFAULT_CATEGORIES = {
   "Gastos básicos": ["Aluguel", "Luz", "Água", "Internet", "Alimentação", "Feira", "Farmácia", "Academia", "Outros"],
   Trabalho: ["Hospedagem", "Transporte", "Alimentação", "Combustível", "Outros"],
   Lazer: ["Bebidas", "Alimentação", "Passeios", "Combustível", "Ingressos", "Passagem", "Outros"],
+  Assinaturas: ["Netflix", "HBO Max", "Spotify", "Seguros", "Planos de saúde", "Outros"],
 };
 export const DEFAULT_INCOME_CATEGORIES = ["Salário", "Serviços e trabalhos", "Rendimentos", "Outras receitas"];
 export const money = (n) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(n || 0));
