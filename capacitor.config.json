@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.meucontrolefinanceiro.app",
+  "appName": "Meu Controle Financeiro",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
