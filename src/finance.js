@@ -85,7 +85,7 @@ export function estimateCdi({principal=0, monthlyContribution=0, annualCdi=0, cd
 export function averageBasicExpensesLastThreeMonths(transactions, referenceDate = new Date()) {
   const anchor = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
   const monthlyExpenses = Array.from({ length: 3 }, (_, i) => {
-    const month = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
+    const month = new Date(anchor.getFullYear(), anchor.getMonth() - i - 1, 1);
     return transactions.filter(t => {
       const date = new Date(`${t.date}T12:00:00`);
       return t.type === "Despesa" && t.className === "Gastos básicos" &&
