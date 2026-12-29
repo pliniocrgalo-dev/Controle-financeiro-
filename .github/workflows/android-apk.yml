@@ -65,8 +65,6 @@ jobs:
           print(f"Versão Android: {version} (code {version_code})")
           PY
 
-      # A chave de assinatura deve ser criada e guardada pelo proprietário.
-      # Nunca gerar uma chave aleatória no runner: isso impediria atualizações futuras.
       - name: Preparar assinatura permanente
         if: ${{ env.HAS_RELEASE_KEY != '' }}
         env:
@@ -75,7 +73,8 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release-keystore.jks
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/release-keystore.jks
+          keytool -list -keystore android/release-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
           cat >> android/app/build.gradle <<'GRADLE'
 
           android {
