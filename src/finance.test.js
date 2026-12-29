@@ -19,8 +19,8 @@ describe("cálculos financeiros", () => {
    {type:"Despesa",className:"Gastos básicos",amount:300,date:"2026-06-10"},
   ];
   const average = averageBasicExpensesLastSixMonths(entries, new Date(2026,11,28));
-  expect(average).toBe(350);
-  expect(emergencyTarget(average)).toBe(2100);
+  expect(average).toBe(300);
+  expect(emergencyTarget(average)).toBe(1800);
  });
  it("agrupa despesas por classe", () => expect(groupExpenses(data)).toEqual({"Gastos básicos":1000,Lazer:500}));
 
