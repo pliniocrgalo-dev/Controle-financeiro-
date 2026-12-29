@@ -11,18 +11,20 @@ describe("cálculos financeiros", () => {
  it("calcula balanço anual", () => expect(totals(data,null,2026).expenses).toBe(1500));
  it("define reserva equivalente a seis meses", () => expect(emergencyTarget(2500)).toBe(15000));
  it("inclui a classe Assinaturas com as subclasses solicitadas", () => expect(DEFAULT_CATEGORIES["Assinaturas"]).toEqual(["Netflix","HBO Max","Spotify","Seguros","Planos de saúde","Outros"]));
- it("calcula a média dos últimos três meses considerando apenas meses com gastos básicos", () => {
+ it("calcula a média dos três meses anteriores, desconsiderando o mês de referência e considerando apenas meses com gastos básicos", () => {
   const entries = [
    {type:"Despesa",className:"Gastos básicos",amount:1200,date:"2026-12-02"},
+   {type:"Despesa",className:"Gastos básicos",amount:900,date:"2026-11-10"},
    {type:"Despesa",className:"Gastos básicos",amount:600,date:"2026-10-10"},
+   {type:"Despesa",className:"Gastos básicos",amount:300,date:"2026-09-10"},
    {type:"Despesa",className:"Lazer",amount:900,date:"2026-11-10"},
    {type:"Receita",className:"Gastos básicos",amount:5000,date:"2026-09-10"},
   ];
   const average = averageBasicExpensesLastThreeMonths(entries, new Date(2026,11,28));
-  expect(average).toBe(900);
-  expect(emergencyTarget(average)).toBe(5400);
+  expect(average).toBe(600);
+  expect(emergencyTarget(average)).toBe(3600);
  });
- it("retorna zero quando nenhum dos três meses tem gastos básicos", () => {
+ it("desconsidera gastos do mês atual e retorna zero quando os três meses anteriores não têm gastos básicos", () => {
   expect(averageBasicExpensesLastThreeMonths([], new Date(2026,11,28))).toBe(0);
  });
  it("agrupa despesas por classe", () => expect(groupExpenses(data)).toEqual({"Gastos básicos":1000,Lazer:500}));
