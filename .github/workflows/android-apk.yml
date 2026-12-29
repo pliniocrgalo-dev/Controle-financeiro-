@@ -43,6 +43,27 @@ jobs:
       - name: Sincronizar aplicação
         run: npx cap sync android
 
+      - name: Definir versão Android
+        run: |
+          python3 - <<'PY'
+          import json, re
+          with open("package.json", encoding="utf-8") as f:
+              version = json.load(f)["version"]
+          parts = [int(part) for part in version.split(".")[:3]]
+          parts += [0] * (3 - len(parts))
+          version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+          path = "android/app/build.gradle"
+          with open(path, encoding="utf-8") as f:
+              gradle = f.read()
+          gradle, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", gradle, count=1)
+          gradle, name_count = re.subn(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", f'versionName "{version}"', gradle, count=1)
+          if not code_count or not name_count:
+              raise SystemExit("Não foi possível atualizar versionCode/versionName no projeto Android.")
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(gradle)
+          print(f"Versão Android: {version} (code {version_code})")
+          PY
+
       - name: Compilar APK
         run: |
           cd android
