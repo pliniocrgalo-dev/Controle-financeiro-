@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_CATEGORIES, totals, emergencyTarget, averageBasicExpensesLastThreeMonths, groupExpenses, estimateCdi, calculateCdiPerformance, parseBcbDate } from "./finance.js";
+import { DEFAULT_CATEGORIES, totals, emergencyTarget, averageBasicExpensesLastThreeMonths, groupExpenses, expenseBreakdownByClass, estimateCdi, calculateCdiPerformance, parseBcbDate } from "./finance.js";
+import { createBackupPayload, parseBackupPayload } from "./backup.js";
 const data = [
  {type:"Receita", amount:5000, date:"2026-12-01", className:"Salário"},
  {type:"Despesa", amount:1000, date:"2026-12-02", className:"Gastos básicos", subcategory:"Aluguel"},
@@ -25,6 +26,31 @@ describe("cálculos financeiros", () => {
   expect(averageBasicExpensesLastThreeMonths([], new Date(2026,11,28))).toBe(0);
  });
  it("agrupa despesas por classe", () => expect(groupExpenses(data)).toEqual({"Gastos básicos":1000,Lazer:500}));
+
+ it("agrupa despesas mensais por classe e subclasse sem misturar subclasses homônimas", () => {
+  const result = expenseBreakdownByClass([
+   {type:"Despesa",className:"Gastos básicos",subcategory:"Alimentação",amount:300},
+   {type:"Despesa",className:"Lazer",subcategory:"Alimentação",amount:200},
+   {type:"Despesa",className:"Gastos básicos",subcategory:"Luz",amount:100},
+   {type:"Receita",className:"Salário",subcategory:"Salário",amount:5000},
+  ]);
+  expect(result[0].className).toBe("Gastos básicos");
+  expect(result[0].total).toBe(400);
+  expect(result[0].percentage).toBeCloseTo(66.6667,3);
+  expect(result[0].subcategories.map(x=>x.subcategory)).toEqual(["Alimentação","Luz"]);
+  expect(result[1].className).toBe("Lazer");
+ });
+ it("cria e valida backup apenas com chaves do aplicativo", () => {
+  const backup = createBackupPayload([["mcf_transactions",'[]'],["mcf_goals",'{"Reserva":35}'],["other","ignored"]],"2026-12-29T00:00:00.000Z");
+  const restored = parseBackupPayload(JSON.stringify(backup));
+  expect(Object.keys(restored)).toEqual(["mcf_transactions","mcf_goals"]);
+  expect(JSON.parse(restored.mcf_goals).Reserva).toBe(35);
+ });
+ it("rejeita backup inválido ou dados corrompidos", () => {
+  expect(() => parseBackupPayload("{}")).toThrow();
+  expect(() => parseBackupPayload({format:"meu-controle-financeiro",version:1,data:{mcf_transactions:"not-json"}})).toThrow();
+ });
+
 
  it("converte datas da série SGS do Banco Central", () => {
   expect(parseBcbDate("29/12/2026")).toBe("2026-12-29");
