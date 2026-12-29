@@ -55,8 +55,8 @@ jobs:
           path = "android/app/build.gradle"
           with open(path, encoding="utf-8") as f:
               gradle = f.read()
-          gradle, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", gradle, count=1)
-          gradle, name_count = re.subn(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", f'versionName "{version}"', gradle, count=1)
+          gradle, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", gradle, count=1)
+          gradle, name_count = re.subn(r"versionName\s+['\"][^'\"]+['\"]", f'versionName "{version}"', gradle, count=1)
           if not code_count or not name_count:
               raise SystemExit("Não foi possível atualizar versionCode/versionName no projeto Android.")
           with open(path, "w", encoding="utf-8") as f:
